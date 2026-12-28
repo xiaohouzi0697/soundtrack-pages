@@ -29,7 +29,7 @@ from musicdl import musicdl
 # configuration
 # ---------------------------------------------------------------------------
 HERE = os.path.dirname(os.path.abspath(__file__))
-STATIC_DIR = os.path.join(HERE, 'static')
+STATIC_DIR = HERE
 DOWNLOAD_DIR = os.path.join(HERE, 'downloads')
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 
@@ -345,8 +345,12 @@ def index():
 
 
 @app.route('/static/<path:fname>')
+@app.route('/<path:fname>')
 def static_files(fname):
-    return send_from_directory(STATIC_DIR, fname)
+    name = fname.removeprefix('static/')
+    if name not in ('index.html', 'style.css', 'app.js'):
+        return 'Not Found', 404
+    return send_from_directory(STATIC_DIR, name)
 
 
 @app.route('/api/sources')
