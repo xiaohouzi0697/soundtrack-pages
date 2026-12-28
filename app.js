@@ -300,6 +300,7 @@ function addRow(t) {
     <div class="r-album">${esc(t.album) || '—'}</div>
     <div class="r-dur">${esc(t.duration) || '—'}</div>
     <div class="r-size ${t.lossless ? 'lossless' : ''}">${esc(t.file_size) || '—'}</div>
+    <div class="r-ext"><span class="tag${t.lossless ? ' lossless' : ''}">${t.ext ? esc(t.ext.toUpperCase()) : '—'}</span></div>
     <div class="r-src"><span class="tag">${esc(t.source)}</span></div>
     <div class="r-act">
       <button class="a-play" title="播放">${ICON_PLAY}</button>
