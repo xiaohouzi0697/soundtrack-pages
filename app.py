@@ -29,6 +29,7 @@ from musicdl import musicdl
 # configuration
 # ---------------------------------------------------------------------------
 HERE = os.path.dirname(os.path.abspath(__file__))
+HOST = os.environ.get('HOST', '127.0.0.1')
 PORT = int(os.environ.get('PORT', 5000))
 STATIC_DIR = HERE
 DOWNLOAD_DIR = os.path.join(HERE, 'downloads')
@@ -344,7 +345,8 @@ def _cors_headers(resp):
 def index():
     with open(os.path.join(STATIC_DIR, 'index.html'), encoding='utf-8') as f:
         html = f.read()
-    inject = f'<script>window.__LOCAL_BACKEND__ = "http://127.0.0.1:{PORT}";</script>'
+    # Same-origin so both localhost and reverse-proxy / tunnel URLs work.
+    inject = '<script>window.__LOCAL_BACKEND__ = window.location.origin;</script>'
     return html.replace('</head>', inject + '</head>', 1)
 
 
@@ -500,5 +502,8 @@ def api_file(download_id):
 
 
 if __name__ == '__main__':
-    print(f'\n  🎵  Music player running at  http://127.0.0.1:{PORT}\n')
-    app.run(host='127.0.0.1', port=PORT, threaded=True, debug=False)
+    display_host = '127.0.0.1' if HOST in ('0.0.0.0', '::') else HOST
+    print(f'\n  🎵  Music player running at  http://{display_host}:{PORT}\n')
+    if HOST in ('0.0.0.0', '::'):
+        print('  ⚠️  Listening on all interfaces — only use on a trusted network.\n')
+    app.run(host=HOST, port=PORT, threaded=True, debug=False)
