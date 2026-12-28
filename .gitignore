@@ -2,7 +2,3 @@ __pycache__/
 *.pyc
 downloads/
 musicdl_outputs/
-desktop/node_modules/
-desktop/dist/
-desktop/src-tauri/target/
-desktop/src-tauri/gen/
