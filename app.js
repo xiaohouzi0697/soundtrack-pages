@@ -33,6 +33,12 @@ const audio = $('#audio');
 const tracks = new Map();          // token -> payload
 let queue = [];                    // ordered tokens (play order)
 let currentToken = null;
+const LOOP_KEY = 'soundtrack.pages.loop.v1';
+const LOOP_MODES = ['list', 'single', 'off'];
+let loopMode = (() => {
+  try { const v = localStorage.getItem(LOOP_KEY); return LOOP_MODES.includes(v) ? v : 'list'; }
+  catch { return 'list'; }
+})();
 let searchES = null;
 let searchAbort = null;
 let sources = [];
@@ -360,12 +366,35 @@ function play(token) {
   loadLyrics(token);
 }
 
-function step(dir) {
+function step(dir, auto = false) {
   if (!currentToken) return;
+  if (auto && loopMode === 'single') { audio.currentTime = 0; audio.play(); return; }
   const i = queue.indexOf(currentToken);
-  const next = queue[i + dir];
+  let next = queue[i + dir];
+  if (!next) {
+    if (loopMode === 'off') {
+      if (auto) { audio.pause(); audio.currentTime = 0; syncPlayIcon(false); }
+      return;
+    }
+    next = dir > 0 ? queue[0] : queue[queue.length - 1];
+  }
   if (next) play(next);
 }
+
+const LOOP_LABELS = { list: '列表循环', single: '单曲循环', off: '顺序播放' };
+function applyLoopMode() {
+  const btn = $('#loopBtn');
+  btn.className = `t-btn loop ${loopMode}`;
+  btn.title = LOOP_LABELS[loopMode];
+  btn.setAttribute('aria-label', LOOP_LABELS[loopMode]);
+}
+applyLoopMode();
+$('#loopBtn').onclick = () => {
+  loopMode = LOOP_MODES[(LOOP_MODES.indexOf(loopMode) + 1) % LOOP_MODES.length];
+  try { localStorage.setItem(LOOP_KEY, loopMode); } catch { /* ignore */ }
+  applyLoopMode();
+  toast(LOOP_LABELS[loopMode]);
+};
 
 $('#playBtn').onclick = () => {
   if (!currentToken) { if (queue.length) play(queue[0]); return; }
@@ -374,7 +403,7 @@ $('#playBtn').onclick = () => {
 };
 $('#prevBtn').onclick = () => step(-1);
 $('#nextBtn').onclick = () => step(1);
-audio.addEventListener('ended', () => step(1));
+audio.addEventListener('ended', () => step(1, true));
 audio.addEventListener('play', () => syncPlayIcon(true));
 audio.addEventListener('pause', () => syncPlayIcon(false));
 
