@@ -5,9 +5,8 @@
   "identifier": "com.soundtrack.musicdl",
   "build": {
     "beforeDevCommand": "npm run sync",
-    "devUrl": "http://localhost:1420",
     "beforeBuildCommand": "npm run sync",
-    "frontendDist": "dist"
+    "frontendDist": "../dist"
   },
   "app": {
     "windows": [],
