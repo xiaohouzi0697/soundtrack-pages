@@ -4,6 +4,7 @@
 /* configuration (localStorage, no server required)                     */
 /* ------------------------------------------------------------------ */
 const CONFIG_KEY = 'soundtrack.pages.config.v1';
+const QUERY_BACKEND = new URLSearchParams(location.search).get('backend') || '';
 const REGIONS = [
   { id: 'TW', label: '台湾' },
   { id: 'HK', label: '香港' },
@@ -16,8 +17,11 @@ let config = { country: 'TW', backend: '' };
 try {
   const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
   if (saved.country) config.country = saved.country;
-  if (saved.backend) config.backend = String(saved.backend).trim().replace(/\/+$/, '');
-} catch { /* ignore invalid config */ }
+  if (saved.backend !== undefined) config.backend = String(saved.backend).trim().replace(/\/+$/, '');
+  else if (QUERY_BACKEND) config.backend = QUERY_BACKEND.trim().replace(/\/+$/, '');
+} catch {
+  config.backend = QUERY_BACKEND.trim().replace(/\/+$/, '');
+}
 
 function saveConfig() {
   try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch { /* ignore */ }
@@ -97,6 +101,9 @@ async function loadSources() {
     note.textContent = '30 秒试听 · 无需后端';
     wrap.appendChild(note);
   }
+  $('#placeholder').querySelector('p').textContent = isBackend()
+    ? '已连接 musicdl 后端，输入关键词搜索完整曲目与同步歌词。'
+    : '输入关键词，结果会逐条浮现 —— 纯前端直连公开曲库，无需后端。';
 }
 function activeSources() {
   return [...document.querySelectorAll('.chip.on')].map(c => c.dataset.id);

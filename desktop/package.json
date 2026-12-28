@@ -1,0 +1,15 @@
+{
+  "name": "soundtrack-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "声轨 · Soundtrack Tauri desktop app",
+  "scripts": {
+    "sync": "node sync-frontend.mjs",
+    "tauri": "tauri",
+    "dev": "npm run sync && tauri dev",
+    "build": "npm run sync && tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
