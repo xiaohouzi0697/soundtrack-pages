@@ -86,22 +86,30 @@
     <button id="settingsClose" aria-label="关闭设置">✕</button>
   </div>
   <div class="settings-body">
-    <label class="setting-label" for="countrySelect">公开曲库地区</label>
-    <select id="countrySelect" class="setting-input">
-      <option value="TW">台湾 (TW) · 中文曲库较全</option>
-      <option value="HK">香港 (HK)</option>
-      <option value="US">美国 (US)</option>
-      <option value="JP">日本 (JP)</option>
-      <option value="CN">中国大陆 (CN)</option>
-    </select>
-    <p class="setting-help">默认使用 iTunes 公开搜索 API，提供约 30 秒试听预览与封面，浏览器直连、无需后端。</p>
+    <div id="publicSettings">
+      <label class="setting-label" for="countrySelect">公开曲库地区</label>
+      <select id="countrySelect" class="setting-input">
+        <option value="TW">台湾 (TW) · 中文曲库较全</option>
+        <option value="HK">香港 (HK)</option>
+        <option value="US">美国 (US)</option>
+        <option value="JP">日本 (JP)</option>
+        <option value="CN">中国大陆 (CN)</option>
+      </select>
+      <p class="setting-help">网页版使用 iTunes 公开搜索 API，提供约 30 秒试听预览与封面，浏览器直连、无需后端。</p>
 
-    <label class="setting-label" for="backendInput">musicdl 后端地址（可选）</label>
-    <input id="backendInput" class="setting-input" type="url" placeholder="例如 http://127.0.0.1:5000">
-    <p class="setting-help">留空即纯前端模式。填入本地 <code>musicdl</code> Flask 服务地址后，可播放完整曲目、下载与显示同步歌词；后端需允许跨域（CORS）。</p>
-
-    <button id="saveSettings" class="settings-save">保存并应用</button>
-    <button id="resetSettings" class="settings-reset">恢复纯前端模式</button>
+      <label class="setting-label">完整体验</label>
+      <div class="repo-card">
+        <div class="repo-title">体验完整歌曲请下载仓库</div>
+        <p class="setting-help">下载仓库后运行 <code>python app.py</code>，打开 <code>http://127.0.0.1:5000</code>，自动启用完整曲目播放、下载与同步歌词。</p>
+        <a class="repo-link" href="https://github.com/xiaohouzi0697/soundtrack-pages" target="_blank" rel="noopener">前往仓库下载 ↗</a>
+      </div>
+    </div>
+    <div id="localSettings" hidden>
+      <div class="repo-card">
+        <div class="repo-title">正在使用本地完整曲库</div>
+        <p class="setting-help">已通过 <code>app.py</code> 启用完整曲目播放、下载与同步歌词，可在上方切换音乐源。</p>
+      </div>
+    </div>
   </div>
 </aside>
 

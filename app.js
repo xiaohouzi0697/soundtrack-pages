@@ -12,15 +12,15 @@ const REGIONS = [
   { id: 'CN', label: '中国大陆' },
 ];
 
-let config = { country: 'TW', backend: '' };
+const LOCAL_BACKEND = window.__LOCAL_BACKEND__ || '';
+let config = { country: 'TW', backend: LOCAL_BACKEND };
 try {
   const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
   if (saved.country) config.country = saved.country;
-  if (saved.backend) config.backend = String(saved.backend).trim().replace(/\/+$/, '');
 } catch { /* ignore invalid config */ }
 
 function saveConfig() {
-  try { localStorage.setItem(CONFIG_KEY, JSON.stringify(config)); } catch { /* ignore */ }
+  try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ country: config.country })); } catch { /* ignore */ }
 }
 function isBackend() { return !!config.backend; }
 function api(path) { return config.backend + path; }
@@ -57,7 +57,7 @@ async function loadSources() {
     } catch (err) {
       toast('musicdl 后端不可用，已切回公开曲库');
       config.backend = '';
-      saveConfig();
+      syncSettingsView();
       sources = [];
     }
   } else {
@@ -628,9 +628,13 @@ function trackDownload(id, item, btn) {
 /* ------------------------------------------------------------------ */
 /* settings                                                            */
 /* ------------------------------------------------------------------ */
+function syncSettingsView() {
+  $('#publicSettings').hidden = isBackend();
+  $('#localSettings').hidden = !isBackend();
+}
 $('#settingsBtn').onclick = () => {
   $('#countrySelect').value = config.country;
-  $('#backendInput').value = config.backend;
+  syncSettingsView();
   $('#settingsDrawer').classList.add('open');
   $('#settingsBtn').classList.add('on');
   $('#dlDrawer').classList.remove('open');
@@ -640,28 +644,10 @@ $('#settingsClose').onclick = () => {
   $('#settingsDrawer').classList.remove('open');
   $('#settingsBtn').classList.remove('on');
 };
-$('#saveSettings').onclick = () => {
+$('#countrySelect').onchange = () => {
   config.country = $('#countrySelect').value || 'TW';
-  config.backend = $('#backendInput').value.trim().replace(/\/+$/, '');
   saveConfig();
-  $('#settingsDrawer').classList.remove('open');
-  $('#settingsBtn').classList.remove('on');
   loadSources();
-  resetResults();
-  $('#resultsHead').hidden = true;
-  $('#placeholder').hidden = false;
-  $('#searchBtn').disabled = false;
-  $('#placeholder').querySelector('h2').textContent = '从一句歌词开始';
-  $('#placeholder').querySelector('p').textContent = isBackend()
-    ? '已连接 musicdl 后端，输入关键词搜索完整曲目与同步歌词。'
-    : '输入关键词，结果会逐条浮现 —— 纯前端直连公开曲库，无需后端。';
-  setStatus(false, '');
-  toast(isBackend() ? '已切换到 musicdl 后端' : '已切换到纯前端公开曲库');
-};
-$('#resetSettings').onclick = () => {
-  $('#countrySelect').value = 'TW';
-  $('#backendInput').value = '';
-  $('#saveSettings').click();
 };
 
 /* ------------------------------------------------------------------ */

@@ -29,6 +29,7 @@ from musicdl import musicdl
 # configuration
 # ---------------------------------------------------------------------------
 HERE = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get('PORT', 5000))
 STATIC_DIR = HERE
 DOWNLOAD_DIR = os.path.join(HERE, 'downloads')
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
@@ -341,7 +342,10 @@ def _cors_headers(resp):
 
 @app.route('/')
 def index():
-    return send_from_directory(STATIC_DIR, 'index.html')
+    with open(os.path.join(STATIC_DIR, 'index.html'), encoding='utf-8') as f:
+        html = f.read()
+    inject = f'<script>window.__LOCAL_BACKEND__ = "http://127.0.0.1:{PORT}";</script>'
+    return html.replace('</head>', inject + '</head>', 1)
 
 
 @app.route('/static/<path:fname>')
@@ -496,6 +500,5 @@ def api_file(download_id):
 
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5000))
-    print(f'\n  🎵  Music player running at  http://127.0.0.1:{port}\n')
-    app.run(host='127.0.0.1', port=port, threaded=True, debug=False)
+    print(f'\n  🎵  Music player running at  http://127.0.0.1:{PORT}\n')
+    app.run(host='127.0.0.1', port=PORT, threaded=True, debug=False)
