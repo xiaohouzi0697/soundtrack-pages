@@ -55,7 +55,9 @@ body{display:grid;grid-template-rows:auto auto 1fr var(--player-h);height:100vh}
   padding:9px 22px;border-radius:9px;letter-spacing:.5px;transition:transform .12s,filter .2s}
 .search button:hover{filter:brightness(1.08)}
 .search button:active{transform:scale(.96)}
-.search button:disabled{filter:grayscale(.4) brightness(.7);cursor:wait}
+.search button.stop{background:var(--ink-4);color:#ff8a96;border:1px solid rgba(255,90,110,.35);
+  box-shadow:0 0 0 3px rgba(255,90,110,.08)}
+.search button.stop:hover{filter:none;background:rgba(255,90,110,.18)}
 
 /* ---------- sourcebar ---------- */
 .sourcebar{display:flex;align-items:center;gap:14px;padding:0 30px 16px;position:relative;z-index:3}

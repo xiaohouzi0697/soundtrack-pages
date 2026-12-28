@@ -110,7 +110,36 @@ function activeSources() {
 /* ------------------------------------------------------------------ */
 /* search: iTunes public API (default) or musicdl SSE backend           */
 /* ------------------------------------------------------------------ */
-$('#searchForm').addEventListener('submit', (e) => { e.preventDefault(); runSearch(); });
+let searching = false;
+let searchSeq = 0;
+
+$('#searchForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (searching) stopSearch();
+  else runSearch();
+});
+
+function setSearchButton(active) {
+  searching = active;
+  const btn = $('#searchBtn');
+  btn.textContent = active ? '停止搜索' : '搜索';
+  btn.classList.toggle('stop', active);
+}
+
+function stopSearch() {
+  searchSeq++;
+  if (searchES) { searchES.close(); searchES = null; }
+  if (searchAbort) { searchAbort.abort(); searchAbort = null; }
+  setSearchButton(false);
+  const count = tracks.size;
+  setStatus(false, count ? `已停止 · 共 ${count} 首` : '已停止');
+  if (count === 0) {
+    $('#resultsHead').hidden = true;
+    $('#placeholder').hidden = false;
+    $('#placeholder').querySelector('h2').textContent = '已停止搜索';
+    $('#placeholder').querySelector('p').textContent = '点击「搜索」重新查找，或换个关键词。';
+  }
+}
 
 function resetResults() {
   tracks.clear();
@@ -118,11 +147,11 @@ function resetResults() {
   $('#results').innerHTML = '';
   $('#placeholder').hidden = true;
   $('#resultsHead').hidden = false;
-  $('#searchBtn').disabled = true;
+  setSearchButton(true);
 }
 
 function finishSearch(count, emptyTitle, emptyText) {
-  $('#searchBtn').disabled = false;
+  setSearchButton(false);
   if (count === 0) {
     $('#resultsHead').hidden = true;
     $('#placeholder').hidden = false;
@@ -137,15 +166,16 @@ function finishSearch(count, emptyTitle, emptyText) {
 function runSearch() {
   const q = $('#searchInput').value.trim();
   if (!q) return;
+  const seq = ++searchSeq;
   if (searchES) { searchES.close(); searchES = null; }
   if (searchAbort) { searchAbort.abort(); searchAbort = null; }
 
   resetResults();
-  if (isBackend()) runBackendSearch(q);
-  else runPublicSearch(q);
+  if (isBackend()) runBackendSearch(q, seq);
+  else runPublicSearch(q, seq);
 }
 
-async function runPublicSearch(q) {
+async function runPublicSearch(q, seq) {
   const controller = new AbortController();
   searchAbort = controller;
   setStatus(true, '搜索中…');
@@ -158,7 +188,7 @@ async function runPublicSearch(q) {
     const items = (data.results || []).filter(r => r.previewUrl);
     // reveal one by one to mirror the streaming feel of the original page
     for (let i = 0; i < items.length; i++) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || seq !== searchSeq) return;
       const t = mapITunes(items[i], i);
       tracks.set(t.token, t);
       queue.push(t.token);
@@ -167,10 +197,10 @@ async function runPublicSearch(q) {
       setStatus(true, `已找到 ${count} 首…`);
       if (i + 1 < items.length) await new Promise(r => setTimeout(r, 45));
     }
-    if (controller.signal.aborted) return;
+    if (controller.signal.aborted || seq !== searchSeq) return;
     finishSearch(count, '没有找到结果', '换个关键词，或在上方切换曲库地区试试。');
   } catch (err) {
-    if (err.name === 'AbortError') return;
+    if (err.name === 'AbortError' || seq !== searchSeq) return;
     console.warn('[search error]', err);
     finishSearch(count, '搜索失败', '无法连接公开曲库，请检查网络后重试。');
     toast('搜索失败，请检查网络');
@@ -202,7 +232,7 @@ function mapITunes(r, i) {
   };
 }
 
-function runBackendSearch(q) {
+function runBackendSearch(q, seq) {
   const srcs = activeSources();
   const pending = new Set(srcs);
   let count = 0;
@@ -214,6 +244,7 @@ function runBackendSearch(q) {
   searchES = es;
 
   es.addEventListener('result', (ev) => {
+    if (seq !== searchSeq) return;
     const raw = JSON.parse(ev.data);
     const t = {
       ...raw,
@@ -229,12 +260,13 @@ function runBackendSearch(q) {
   es.addEventListener('source_done', (ev) => pending.delete(JSON.parse(ev.data).source));
   es.addEventListener('source_error', (ev) => pending.delete(JSON.parse(ev.data).source));
   es.addEventListener('done', () => {
+    if (seq !== searchSeq) return;
     finished = true;
     es.close(); searchES = null;
     finishSearch(count, '没有找到结果', '换个关键词，或在上方启用更多音乐源。');
   });
   es.onerror = () => {
-    if (finished) return;
+    if (finished || seq !== searchSeq) return;
     es.close(); searchES = null;
     finishSearch(count, '搜索连接中断', '请确认 musicdl 后端已启动并允许跨域访问。');
     if (count === 0) toast('搜索连接中断，请检查后端');
